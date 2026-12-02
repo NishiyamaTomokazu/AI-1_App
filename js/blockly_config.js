@@ -513,17 +513,32 @@ const defaultBlocksJsonStep5 = {
 };
 
 // サンプル1: 「プログラムスタート」->「白をフェードイン」->「白をフェードアウト」
+// 初期プログラム: 「プログラムスタート」->「スイッチが押されるまで待つ」->「赤を1秒点灯」
+//   ->「バックライトを1秒点灯」->「音が鳴るまで待つ」->「緑」->「青」->「白」(各1秒)
 const sample1BlocksJsonStep5 = {
     "blocks": {
         "blocks": [
             {
                 "type": "cmd_start", "x": 20, "y": 20, "deletable": false, "movable": false,
-                "next": {
-                    "block": {
-                        "type": "cmd_led_fade", "fields": { "COLOR": "white", "FADE": "in" },
-                        "next": { "block": { "type": "cmd_led_fade", "fields": { "COLOR": "white", "FADE": "out" } } }
-                    }
-                }
+                "next": { "block": {
+                    "type": "cmd_wait_switch",
+                    "next": { "block": {
+                        "type": "cmd_led", "fields": { "COLOR": "red", "TIME": 1 },
+                        "next": { "block": {
+                            "type": "cmd_backlight", "fields": { "TIME": 1 },
+                            "next": { "block": {
+                                "type": "cmd_wait_sound",
+                                "next": { "block": {
+                                    "type": "cmd_led", "fields": { "COLOR": "green", "TIME": 1 },
+                                    "next": { "block": {
+                                        "type": "cmd_led", "fields": { "COLOR": "blue", "TIME": 1 },
+                                        "next": { "block": { "type": "cmd_led", "fields": { "COLOR": "white", "TIME": 1 } } }
+                                    } }
+                                } }
+                            } }
+                        } }
+                    } }
+                } }
             }
         ]
     }
