@@ -80,6 +80,8 @@ async function waitForCode(targetCode, targetValue) {
 window.addEventListener('load', () => {
     window.workspace = Blockly.inject('blocklyDiv', {
         toolbox: document.getElementById('toolbox'),
+        renderer: 'zelos',
+        zoom: { startScale: 0.8 },
         move: { scrollbars: true, drag: true, wheel: true },
         sounds: false   // ブロックを置いたとき・消したときの効果音を鳴らさない
     });
