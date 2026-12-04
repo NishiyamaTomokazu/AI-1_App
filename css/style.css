@@ -99,7 +99,8 @@ body.iframe-body {
 .top-controls.step5,
 .top-controls.step6,
 .top-controls.step7,
-.top-controls.step8 {
+.top-controls.step8,
+.top-controls.step9 {
    width: 950px;
 }
 
@@ -155,12 +156,13 @@ body.iframe-body {
    width: 750px;
 }
 
-/* STEP4,5,6,7,8の横幅 */
+/* STEP4〜9の横幅 */
 .app-container.step4,
 .app-container.step5,
 .app-container.step6,
 .app-container.step7,
-.app-container.step8 {
+.app-container.step8,
+.app-container.step9 {
    width: 950px;
 }
 
@@ -208,12 +210,13 @@ body.iframe-body {
    box-sizing: border-box;
 }
 
-/* STEP4,5,6,7,8 左パネルを少し狭く、右パネルを広く */
+/* STEP4〜9 左パネルを少し狭く、右パネルを広く */
 .app-container.step4 .left-panel,
 .app-container.step5 .left-panel,
 .app-container.step6 .left-panel,
 .app-container.step7 .left-panel,
-.app-container.step8 .left-panel {
+.app-container.step8 .left-panel,
+.app-container.step9 .left-panel {
    width: 40%;
 }
 
@@ -221,7 +224,8 @@ body.iframe-body {
 .app-container.step5 .right-panel,
 .app-container.step6 .right-panel,
 .app-container.step7 .right-panel,
-.app-container.step8 .right-panel {
+.app-container.step8 .right-panel,
+.app-container.step9 .right-panel {
    width: 60%;
 }
 

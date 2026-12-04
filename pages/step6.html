@@ -8,59 +8,27 @@
 </head>
 <body class="iframe-body">
 
-<div class="top-controls step2">
-    <button class="connect-btn" id="connect-btn">🪄 AIミニクロックに接続</button>
+<!-- ダミーページ: STEP6 じゃんけん学習 (中身は後で作る) -->
+
+<div class="top-controls step6">
+    <button class="connect-btn" id="connect-btn">🪄 アイクロックに接続</button>
     <span class="connect-hint" id="connect-hint">← まずはここを押そう！</span>
 </div>
 
-<div class="app-container step2">
+<div class="app-container step6">
     <div class="panel-header">
-        <h2>⚔️ 魔法使いの試験</h2>
-        <p>指定された色を3秒以内に作れるかな？</p>
+        <h2>✊ STEP6 じゃんけん学習</h2>
+        <p>AIにじゃんけんの手を覚えさせよう</p>
     </div>
 
-    <div class="content-wrapper">
-        <div class="left-panel">
-            <div class="led-container"><div class="led" id="led-image"></div></div>
-            <div class="controls">
-                <div class="color-col">
-                    <span class="color-label">🔴 赤</span>
-                    <button class="btn on-btn" id="red-on" ontouchstart="turnOn(1); event.preventDefault();">ON</button>
-                    <button class="btn off-btn" id="red-off" ontouchstart="turnOff(1); event.preventDefault();">OFF</button>
-                </div>
-                <div class="color-col">
-                    <span class="color-label">🟢 緑</span>
-                    <button class="btn on-btn" id="green-on" ontouchstart="turnOn(2); event.preventDefault();">ON</button>
-                    <button class="btn off-btn" id="green-off" ontouchstart="turnOff(2); event.preventDefault();">OFF</button>
-                </div>
-                <div class="color-col">
-                    <span class="color-label">🔵 青</span>
-                    <button class="btn on-btn" id="blue-on" ontouchstart="turnOn(4); event.preventDefault();">ON</button>
-                    <button class="btn off-btn" id="blue-off" ontouchstart="turnOff(4); event.preventDefault();">OFF</button>
-                </div>
-            </div>
-            <div class="end-container"><button class="btn" id="end-btn" ontouchstart="endApp(); event.preventDefault();">リセット</button></div>
-            <div class="state-display">
-                現在の変数(appState): <span id="state-val">0</span><br>
-                [ <span id="device-status">未接続</span> ]
-            </div>
-        </div>
-        <div class="right-panel">
-            <div class="game-header">⏱️ 3秒チャレンジ！</div>
-            <button class="start-btn" id="start-game-btn" ontouchstart="startGame(); event.preventDefault();">▶ スタート</button>
-            <div style="text-align: center; width: 100%;">
-                <div class="question-num" id="question-num" style="display: none;"></div>
-                <div class="game-message" id="game-message">
-                    ボタンを押して開始
-                </div>
-
-                <div id="clear-container" style="display: none; margin-top: 20px;">
-                    <div style="font-size: 20px; font-weight: bold; color: #764ba2; margin-bottom: 15px; animation: bounce 1s infinite alternate;">✨ チャレンジ達成！ キミは立派な魔法使いだ！ ✨</div>
-                    <button class="btn" style="width: auto; padding: 10px 30px; background: #667eea; color: white; border: none; border-radius: 50px;" onclick="startGame()">もう一度挑戦する 🔁</button>
-                </div>
-            </div>
-        </div>
+    <div class="step-dummy" style="padding: 60px 20px; text-align: center; color: #888; font-size: 18px;">
+        🚧 このSTEPは準備中です 🚧
+        <div style="margin-top: 15px; font-size: 14px;">[ <span id="device-status">未接続</span> ]</div>
     </div>
+
+    <p class="outro-text" style="padding: 0 20px 20px; cursor: pointer; font-weight: bold; color: #007bff;" onclick="goToNext()">
+        STEP7 へ進もう 👉
+    </p>
 </div>
 
 <script src="../js/step6.js"></script>

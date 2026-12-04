@@ -22,7 +22,10 @@ pages/
   step3.html  反復処理
   step4.html  分岐処理
   step5.html  総合       (プログラムの保存・読み込みあり)
-  step6.html  チャレンジ (3秒チャレンジのゲーム)
+  step6.html  じゃんけん学習 (ダミー)
+  step7.html  AIとじゃんけん (ダミー)
+  step8.html  物体判定       (ダミー)
+  step9.html  メロディ       (ダミー)
 ```
 
 ## タブ

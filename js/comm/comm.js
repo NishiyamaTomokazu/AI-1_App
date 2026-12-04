@@ -116,7 +116,7 @@ class Comm extends EventTarget {
         return this.send(RUN[this.mode], { noHeader: true });
     }
 
-    /** LED手動操作 (STEP1・STEP6)。state は 赤1 + 緑2 + 青4 の合計 (8 で終了) */
+    /** LED手動操作 (STEP1)。state は 赤1 + 緑2 + 青4 の合計 (8 で終了) */
     sendLed(state) {
         return this.send([248, 240, state], { noHeader: true });
     }
