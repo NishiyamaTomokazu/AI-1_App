@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>iPad Safari 音声出力テスト</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; padding: 20px; max-width: 760px; margin-inline: auto; line-height: 1.55; }
+  h1 { font-size: 1.45rem; margin: 0 0 8px; }
+  h2 { font-size: 1.1rem; margin: 0 0 10px; }
+  .sub { color: GrayText; margin: 0 0 18px; font-size: .92rem; }
+  section { border: 1px solid color-mix(in srgb, GrayText 35%, transparent); border-radius: 14px; padding: 16px; margin: 14px 0; }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 12px 15px; margin: 5px 5px 5px 0; background: #1769aa; color: white; cursor: pointer; }
+  button.secondary { background: #555; }
+  button.stop { background: #a33; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  input, textarea { font: inherit; box-sizing: border-box; width: 100%; padding: 10px; border-radius: 8px; border: 1px solid GrayText; margin: 5px 0 10px; }
+  .status { white-space: pre-wrap; overflow-wrap: anywhere; background: color-mix(in srgb, GrayText 12%, transparent); border-radius: 9px; padding: 10px; font-size: .9rem; }
+  .note { font-size: .88rem; color: GrayText; }
+  .pill { display: inline-block; border-radius: 999px; padding: 2px 9px; background: color-mix(in srgb, GrayText 18%, transparent); font-size: .8rem; }
+  label { display: block; font-weight: 600; margin-top: 8px; }
+</style>
+</head>
+<body>
+<h1>iPad Safari 音声出力テスト</h1>
+<p class="sub">単一HTMLファイル / Web Audio API・Web Speech API・音声出力先選択APIの確認</p>
+
+<section>
+  <h2>1. API対応状況</h2>
+  <div id="apiStatus" class="status">確認中...</div>
+  <p class="note">iPadOS・Safariのバージョンや接続機器によって利用できる機能が異なります。</p>
+  <button class="secondary" id="refreshBtn">対応状況を再確認</button>
+</section>
+
+<section>
+  <h2>2. 音声出力機器の選択</h2>
+  <p class="note">「出力機器を選択」を押し、選択画面にUSBヘッドセットや内蔵スピーカーが表示されるか確認してください。</p>
+  <button id="chooseOutputBtn">出力機器を選択</button>
+  <button class="secondary" id="listDevicesBtn">検出済み機器を表示</button>
+  <div id="deviceStatus" class="status">出力機器はまだ選択されていません。</div>
+  <p class="note">選択画面に内蔵スピーカーが表示されない場合、このWeb API経由では内蔵スピーカーを明示的に選択できません。</p>
+</section>
+
+<section>
+  <h2>3. Aボタン：FSKテスト送信</h2>
+  <p>300bps、0＝1200Hz、1＝2200HzのFSK信号を送信します。</p>
+  <label for="bits">送信するビット列（左から順に送信）</label>
+  <input id="bits" value="10101010" inputmode="numeric" autocomplete="off">
+  <button id="sendFskBtn">A：FSK信号を送信</button>
+  <button class="stop" id="stopFskBtn" disabled>FSK停止</button>
+  <div id="fskStatus" class="status">待機中</div>
+  <p class="note">これは出力経路を確認するためのテスト信号です。独自のスタートビット・データ形式・同期方式は付けていません。</p>
+</section>
+
+<section>
+  <h2>4. Bボタン：日本語の音声読み上げ</h2>
+  <label for="speechText">読み上げる文章</label>
+  <textarea id="speechText" rows="3">こんにちは。これはiPadの音声読み上げテストです。</textarea>
+  <button id="speakBtn">B：読み上げ</button>
+  <button class="stop" id="stopSpeechBtn">読み上げ停止</button>
+  <div id="speechStatus" class="status">待機中</div>
+  <p class="note">Web Speech APIには、読み上げ先の出力機器を指定する標準的な設定がありません。読み上げ音声はiPadOSが管理する出力先から再生されます。</p>
+</section>
+
+<section>
+  <h2>5. 操作ログ</h2>
+  <div id="log" class="status" aria-live="polite">アプリを起動しました。</div>
+  <button class="secondary" id="clearLogBtn">ログを消去</button>
+</section>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const logBox = $("log");
+  let audioContext = null;
+  let fskOscillator = null;
+  let fskGain = null;
+  let fskStopTimer = null;
+  let selectedOutput = null;
+  let selectedOutputLabel = "";
+
+  function log(message) {
+    const time = new Date().toLocaleTimeString();
+    logBox.textContent = `[${time}] ${message}\n` + logBox.textContent;
+  }
+
+  function setStatus(id, message) {
+    $(id).textContent = message;
+  }
+
+  function checkApis() {
+    const media = navigator.mediaDevices;
+    const rows = [
+      `AudioContext: ${typeof window.AudioContext === "function" ? "利用可能" : "利用不可"}`,
+      `AudioContext.setSinkId: ${audioContext && typeof audioContext.setSinkId === "function" ? "利用可能" : "未確認 / 利用不可"}`,
+      `HTMLMediaElement.setSinkId: ${typeof HTMLMediaElement !== "undefined" && "setSinkId" in HTMLMediaElement.prototype ? "利用可能" : "利用不可"}`,
+      `selectAudioOutput: ${media && typeof media.selectAudioOutput === "function" ? "利用可能" : "利用不可"}`,
+      `enumerateDevices: ${media && typeof media.enumerateDevices === "function" ? "利用可能" : "利用不可"}`,
+      `Web Speech API: ${"speechSynthesis" in window && "SpeechSynthesisUtterance" in window ? "利用可能" : "利用不可"}`,
+      `安全な接続(HTTPS等): ${window.isSecureContext ? "はい" : "いいえ"}`,
+      `ユーザーエージェント: ${navigator.userAgent}`
+    ];
+    setStatus("apiStatus", rows.join("\n"));
+  }
+
+  async function getAudioContext() {
+    if (!audioContext) {
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      checkApis();
+    }
+    if (audioContext.state === "suspended") {
+      await audioContext.resume();
+    }
+    return audioContext;
+  }
+
+  async function chooseOutput() {
+    const media = navigator.mediaDevices;
+    if (!media || typeof media.selectAudioOutput !== "function") {
+      setStatus("deviceStatus", "selectAudioOutput() はこのSafari環境では利用できません。");
+      log("出力機器選択APIは利用不可");
+      return;
+    }
+    try {
+      const device = await media.selectAudioOutput();
+      selectedOutput = device;
+      selectedOutputLabel = device.label || "(機器名は非公開)";
+      setStatus("deviceStatus",
+        `選択した機器: ${selectedOutputLabel}\n種類: ${device.kind}\nDevice ID: ${device.deviceId || "(非公開)"}`);
+      log(`出力機器を選択: ${selectedOutputLabel}`);
+      await listDevices();
+    } catch (error) {
+      setStatus("deviceStatus", `機器選択を完了できませんでした。\n${error.name}: ${error.message}`);
+      log(`機器選択エラー: ${error.name} ${error.message}`);
+    }
+  }
+
+  async function listDevices() {
+    const media = navigator.mediaDevices;
+    if (!media || typeof media.enumerateDevices !== "function") {
+      setStatus("deviceStatus", "enumerateDevices() は利用できません。");
+      return;
+    }
+    try {
+      const devices = await media.enumerateDevices();
+      const outputs = devices.filter(d => d.kind === "audiooutput");
+      const text = outputs.length
+        ? outputs.map((d, i) => `${i + 1}. ${d.label || "(名称非公開)"}\n   ID: ${d.deviceId || "(非公開)"}`).join("\n")
+        : "音声出力機器が取得できませんでした。";
+      setStatus("deviceStatus",
+        (selectedOutputLabel ? `選択中: ${selectedOutputLabel}\n\n` : "") +
+        `検出された音声出力機器:\n${text}`);
+      log(`音声出力機器を列挙: ${outputs.length}件`);
+    } catch (error) {
+      setStatus("deviceStatus", `機器一覧の取得エラー: ${error.name}: ${error.message}`);
+      log(`機器一覧取得エラー: ${error.name}`);
+    }
+  }
+
+  async function sendFsk() {
+    const bits = $("bits").value.trim();
+    if (!/^[01]+$/.test(bits)) {
+      setStatus("fskStatus", "ビット列は0と1だけで入力してください。");
+      return;
+    }
+    if (bits.length > 2000) {
+      setStatus("fskStatus", "テスト用のため、ビット数は2000以下にしてください。");
+      return;
+    }
+    stopFsk();
+    try {
+      const ctx = await getAudioContext();
+      const bitDuration = 1 / 300;
+      const startAt = ctx.currentTime + 0.06;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      gain.gain.setValueAtTime(0, startAt);
+      gain.gain.linearRampToValueAtTime(0.65, startAt + 0.003);
+
+      bits.split("").forEach((bit, index) => {
+        const t = startAt + index * bitDuration;
+        osc.frequency.setValueAtTime(bit === "0" ? 1200 : 2200, t);
+      });
+
+      const endAt = startAt + bits.length * bitDuration;
+      gain.gain.setValueAtTime(0.65, endAt - 0.004);
+      gain.gain.linearRampToValueAtTime(0, endAt);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startAt);
+      osc.stop(endAt + 0.01);
+      fskOscillator = osc;
+      fskGain = gain;
+      fskStopTimer = window.setTimeout(() => {
+        fskOscillator = null;
+        fskGain = null;
+        $("stopFskBtn").disabled = true;
+        setStatus("fskStatus", `送信終了\nビット列: ${bits}\n速度: 300bps\n0: 1200Hz / 1: 2200Hz\nAudioContext出力先: ${typeof ctx.setSinkId === "function" ? "setSinkId対応（未設定なら既定出力）" : "Safariから個別指定できない可能性あり"}`);
+      }, Math.ceil(bits.length * bitDuration * 1000) + 100);
+      $("stopFskBtn").disabled = false;
+      setStatus("fskStatus", `送信中...\nビット列: ${bits}\n速度: 300bps\n0: 1200Hz / 1: 2200Hz\n出力先: AudioContext.destination（OSの既定出力）`);
+      log(`FSK送信開始: ${bits.length} bit`);
+    } catch (error) {
+      setStatus("fskStatus", `FSK送信エラー: ${error.name}: ${error.message}`);
+      log(`FSK送信エラー: ${error.name}`);
+    }
+  }
+
+  function stopFsk() {
+    if (fskStopTimer !== null) {
+      clearTimeout(fskStopTimer);
+      fskStopTimer = null;
+    }
+    if (fskOscillator) {
+      try { fskOscillator.stop(); } catch (_) {}
+      try { fskOscillator.disconnect(); } catch (_) {}
+      fskOscillator = null;
+    }
+    if (fskGain) {
+      try { fskGain.disconnect(); } catch (_) {}
+      fskGain = null;
+    }
+    $("stopFskBtn").disabled = true;
+  }
+
+  function speak() {
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+      setStatus("speechStatus", "このSafariではWeb Speech APIを利用できません。");
+      return;
+    }
+    const text = $("speechText").value.trim();
+    if (!text) {
+      setStatus("speechStatus", "読み上げる文章を入力してください。");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "ja-JP";
+    utterance.rate = 1;
+    utterance.pitch = 1;
+    utterance.onstart = () => {
+      setStatus("speechStatus", "読み上げ中...\n出力先: iPadOSの標準音声出力（Webアプリから個別指定不可）");
+      log("音声読み上げ開始");
+    };
+    utterance.onend = () => {
+      setStatus("speechStatus", "読み上げ終了\n出力先: iPadOSの標準音声出力");
+      log("音声読み上げ終了");
+    };
+    utterance.onerror = (event) => {
+      setStatus("speechStatus", `読み上げエラー: ${event.error}`);
+      log(`読み上げエラー: ${event.error}`);
+    };
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function stopSpeech() {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setStatus("speechStatus", "読み上げを停止しました。");
+    log("読み上げ停止");
+  }
+
+  $("refreshBtn").addEventListener("click", checkApis);
+  $("chooseOutputBtn").addEventListener("click", chooseOutput);
+  $("listDevicesBtn").addEventListener("click", listDevices);
+  $("sendFskBtn").addEventListener("click", sendFsk);
+  $("stopFskBtn").addEventListener("click", stopFsk);
+  $("speakBtn").addEventListener("click", speak);
+  $("stopSpeechBtn").addEventListener("click", stopSpeech);
+  $("clearLogBtn").addEventListener("click", () => { logBox.textContent = "ログを消去しました。"; });
+
+  checkApis();
+})();
+</script>
+</body>
+</html>
