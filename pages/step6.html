@@ -12,15 +12,8 @@
     <link rel="stylesheet" href="../css/janken.css">
 </head>
 
-<<<<<<< HEAD
 <body>
     <h1>STEP6 AIにグー、チョキ、パーを学習させよう</h1>
-=======
-<div class="top-controls step2">
-    <button class="connect-btn" id="connect-btn">🪄 アイクロックに接続</button>
-    <span class="connect-hint" id="connect-hint">← まずはここを押そう！</span>
-</div>
->>>>>>> 197f6723f443a93d46764cac8aa46dd347a10705
 
     <div class="header-controls">
         <button id="toggle-ai-btn" onclick="toggleAI()" disabled>⏸ AIを一時停止 (発熱対策)</button>
@@ -38,15 +31,9 @@
             </div>
             <div class="training-panel">
                 <p style="margin-top:0; font-size:14px;" id="training-msg">ボタンを長押しして学習させてください</p>
-                <button id="btn-rock" class="train-btn" onmousedown="startTraining(0)" onmouseup="stopTraining()"
-                    onmouseleave="stopTraining()" ontouchstart="startTraining(0); event.preventDefault();"
-                    ontouchend="stopTraining()" ontouchcancel="stopTraining()" disabled>✊ グー追加 (0)</button>
-                <button id="btn-scissors" class="train-btn" onmousedown="startTraining(1)" onmouseup="stopTraining()"
-                    onmouseleave="stopTraining()" ontouchstart="startTraining(1); event.preventDefault();"
-                    ontouchend="stopTraining()" ontouchcancel="stopTraining()" disabled>✌️ チョキ追加 (0)</button>
-                <button id="btn-paper" class="train-btn" onmousedown="startTraining(2)" onmouseup="stopTraining()"
-                    onmouseleave="stopTraining()" ontouchstart="startTraining(2); event.preventDefault();"
-                    ontouchend="stopTraining()" ontouchcancel="stopTraining()" disabled>✋ パー追加 (0)</button>
+                <button id="btn-rock" class="train-btn" data-class="0" disabled>✊ グー追加 (0)</button>
+                <button id="btn-scissors" class="train-btn" data-class="1" disabled>✌️ チョキ追加 (0)</button>
+                <button id="btn-paper" class="train-btn" data-class="2" disabled>✋ パー追加 (0)</button>
             </div>
             <div style="display: flex; gap: 10px; margin-top: 10px;">
                 <button class="reset-btn" onclick="resetModel()">学習をリセット</button>
