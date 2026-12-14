@@ -95,6 +95,11 @@ video {
     color: white;
     width: 60%;
     font-weight: bold;
+    /* iPad: 長押ししても、文字選択・拡大鏡・メニューが出ないようにする */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: none;
 }
 
 #btn-rock {

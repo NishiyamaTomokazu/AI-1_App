@@ -41,13 +41,6 @@ if (navigator.hid) navigator.hid.addEventListener('disconnect', (event) => {
 });
 
 async function init() {
-    const isIPad = /iPad/i.test(navigator.userAgent) || 
-                  (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints && navigator.maxTouchPoints > 1);
-    
-    if (isIPad) {
-        document.getElementById('training-msg').innerText = "ボタンをタップして学習させてください";
-    }
-
     classifier = knnClassifier.create();
     mobilenetModel = await mobilenet.load();
 
@@ -159,8 +152,32 @@ window.addExample = function(classId) {
     }
 }
 
-window.startTraining = function(classId) { if (isAiActive) { addExample(classId); trainingTimer = setInterval(() => addExample(classId), 100); } }
+window.startTraining = function(classId) {
+    clearInterval(trainingTimer); // 前のタイマーが残っていたら止める
+    if (isAiActive) { addExample(classId); trainingTimer = setInterval(() => addExample(classId), 100); }
+}
 window.stopTraining = function() { clearInterval(trainingTimer); }
+
+// ==========================================
+// 学習ボタンの長押し (Pointer Events: iPad の指・Windows/ChromeOS のマウスやタッチ画面を同じように扱う)
+// ==========================================
+document.querySelectorAll('.train-btn').forEach((btn) => {
+    const classId = Number(btn.dataset.class);
+
+    btn.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;          // マウスの右クリックなどでは学習しない
+        e.preventDefault();
+        btn.setPointerCapture(e.pointerId); // 指やマウスが少しずれても、離すまでは押したままとみなす
+        startTraining(classId);
+    });
+    btn.addEventListener('pointerup', stopTraining);
+    btn.addEventListener('pointercancel', stopTraining);      // ブラウザ側にタッチを取られたとき
+    btn.addEventListener('lostpointercapture', stopTraining); // 念のため (どんな形で離れても止める)
+
+    // iPad・タッチ画面: 長押しで出るメニューや拡大鏡を止める
+    btn.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+});
 
 async function predictLoop() {
     if (!isAiActive) return;
