@@ -1,5 +1,5 @@
 // step5.js (STEP5 総合): ブロックでプログラムを作り、AI クロックへ転送・実行する。
-// 通信は comm.js (iPad: 音声 / Windows・ChromeOS: HID)。接続は STEP0 で行う。
+// 通信は comm.js (iPad: 音声 / Windows・ChromeOS: HID)。接続は STEP1 で行う。
 // ツールエリアは「LED」「制御」「センサ」「タイマー」「サウンド」のタブに分けてある (step5.html の toolbox)。
 //   転送データ: [230, 2, ...ブロックのバイト列, 231, 250]
 //     cmd_led                  → [130, R, G, B, 秒×4, 次のアドレス]
@@ -134,6 +134,8 @@ async function waitForCode(targetCode, targetValue) {
 window.addEventListener('load', () => {
     window.workspace = Blockly.inject('blocklyDiv', {
         toolbox: document.getElementById('toolbox'),
+        renderer: 'zelos',
+        zoom: { startScale: 0.8 },
         move: { scrollbars: true, drag: true, wheel: true },
         sounds: false,   // ブロックを置いたとき・消したときの効果音を鳴らさない
         // 「プログラムスタート」は1つだけ。置いてある間は、制御タブの「プログラムスタート」が灰色になる
@@ -167,8 +169,8 @@ function unlockStartBlocks() {
 const SAMPLES = {
     'sample1-btn': {
         json: sample1BlocksJsonStep5,
-        first: '白がだんだん明るくなり、そのあとだんだん暗くなります',
-        again: '色を変えて、フェードイン・フェードアウトを試してみよう',
+        first: '初期プログラムです',
+        again: 'ブロックを組み合わせて、初期プログラムを自分なりに変えてみよう',
     },
     'sample2-btn': {
         json: sample2BlocksJsonStep5,
@@ -392,7 +394,7 @@ document.getElementById('transfer-btn').addEventListener('click', async () => {
         // 未接続ならここで接続する (クリック操作の中なので、マイク許可・デバイス選択を出せる)
         if (!comm.connected) {
             if (!await comm.connect()) {
-                return alert('AI クロックに接続できませんでした。\nSTEP0 で接続してから、もう一度お試しください。');
+                return alert('AI クロックに接続できませんでした。\nSTEP1 で接続してから、もう一度お試しください。');
             }
             updateStatus();
             await comm.sendHello();

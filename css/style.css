@@ -99,7 +99,9 @@ body.iframe-body {
 .top-controls.step5,
 .top-controls.step6,
 .top-controls.step7,
-.top-controls.step8 {
+.top-controls.step8,
+.top-controls.step9,
+.top-controls.step10 {
    width: 950px;
 }
 
@@ -155,12 +157,14 @@ body.iframe-body {
    width: 750px;
 }
 
-/* STEP4,5,6,7,8の横幅 */
+/* STEP4〜10の横幅 */
 .app-container.step4,
 .app-container.step5,
 .app-container.step6,
 .app-container.step7,
-.app-container.step8 {
+.app-container.step8,
+.app-container.step9,
+.app-container.step10 {
    width: 950px;
 }
 
@@ -208,12 +212,14 @@ body.iframe-body {
    box-sizing: border-box;
 }
 
-/* STEP4,5,6,7,8 左パネルを少し狭く、右パネルを広く */
+/* STEP4〜10 左パネルを少し狭く、右パネルを広く */
 .app-container.step4 .left-panel,
 .app-container.step5 .left-panel,
 .app-container.step6 .left-panel,
 .app-container.step7 .left-panel,
-.app-container.step8 .left-panel {
+.app-container.step8 .left-panel,
+.app-container.step9 .left-panel,
+.app-container.step10 .left-panel {
    width: 40%;
 }
 
@@ -221,7 +227,9 @@ body.iframe-body {
 .app-container.step5 .right-panel,
 .app-container.step6 .right-panel,
 .app-container.step7 .right-panel,
-.app-container.step8 .right-panel {
+.app-container.step8 .right-panel,
+.app-container.step9 .right-panel,
+.app-container.step10 .right-panel {
    width: 60%;
 }
 
@@ -404,92 +412,6 @@ body.iframe-body {
    font-weight: bold;
 }
 
-/* ==========================================
-   STEP0 説明画面のスタイル
-================================================== */
-.app-container.step0 {
-   width: 750px;
-   padding: 0;
-   background-color: #fff;
-}
-
-.hero-banner {
-   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-   color: white;
-   text-align: center;
-   padding: 30px 20px;
-}
-
-.hero-icon {
-   font-size: 60px;
-   margin-bottom: 10px;
-}
-
-.hero-title {
-   margin: 0;
-   font-size: 24px;
-   line-height: 1.4;
-}
-
-.step0-content {
-   padding: 30px;
-}
-
-.intro-text {
-   font-size: 16px;
-   line-height: 1.8;
-   color: #333;
-   margin-bottom: 30px;
-   text-align: center;
-}
-
-.parts-container {
-   display: flex;
-   justify-content: space-between;
-   gap: 15px;
-}
-
-.part-card {
-   flex: 1;
-   background-color: #f8f9fa;
-   border: 2px solid #eee;
-   border-radius: 10px;
-   padding: 20px;
-   text-align: center;
-   transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.part-card:hover {
-   transform: translateY(-5px);
-   box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
-   border-color: #764ba2;
-}
-
-.part-icon {
-   font-size: 40px;
-   margin-bottom: 10px;
-}
-
-.part-name {
-   margin: 0 0 10px 0;
-   font-size: 18px;
-   color: #333;
-}
-
-.part-desc {
-   font-size: 14px;
-   color: #666;
-   line-height: 1.5;
-   margin: 0;
-}
-
-.outro-text {
-   font-size: 16px;
-   line-height: 1.8;
-   color: #333;
-   margin-top: 30px;
-   text-align: right;
-}
 
 /* ==========================================
    ブロックプログラミング画面 (STEP2〜) 用
