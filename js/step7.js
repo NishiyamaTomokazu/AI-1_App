@@ -8,6 +8,7 @@ window.onload = function () {
     // 閲覧モードで Blockly を配置 (ai_janken.js の workspace に入れて、勝ち負けのときに読む)
     workspace = Blockly.inject('blocklyDiv', {
         readOnly: true, // 編集不可
+        renderer: 'zelos', // ほかの STEP と同じ見た目
         move: { scrollbars: true, drag: true, wheel: true },
         sounds: false
     });
