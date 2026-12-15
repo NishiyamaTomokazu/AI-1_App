@@ -74,6 +74,29 @@ function loadSavedDataset() {
     }
 }
 
+// 「AIを一時停止」の状態を覚えておく名前 (STEP6・STEP7 で共通)
+const PAUSE_KEY = "jankenAiPaused";
+const isPausedSaved = () => sessionStorage.getItem(PAUSE_KEY) === "true";
+
+// カメラを起動して、映像が出るまで待つ
+async function startCamera() {
+    if (videoElement.srcObject) return; // すでに起動している
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 224, height: 224 }, audio: false });
+    videoElement.srcObject = stream;
+    videoElement.play().catch(() => {}); // iPad で自動再生されないときのため
+    if (videoElement.readyState < 2) {
+        await new Promise((resolve) => videoElement.addEventListener('loadeddata', resolve, { once: true }));
+    }
+}
+
+// カメラを止める (映像も止まり、端末の負担が減る)
+function stopCamera() {
+    if (videoElement && videoElement.srcObject) {
+        videoElement.srcObject.getTracks().forEach((track) => track.stop());
+        videoElement.srcObject = null;
+    }
+}
+
 async function init() {
     classifier = knnClassifier.create();
 
@@ -82,14 +105,17 @@ async function init() {
     const modelReady = loadModel();
     modelReady.catch(() => {}); // 失敗したときは、下の await でまとめて表示する
 
-    try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 224, height: 224 }, audio: false });
-        videoElement.srcObject = stream;
-    } catch (err) {
-        statusElement.innerText = "カメラの起動に失敗しました。";
-        return;
+    // ★一時停止の保持: 前に「AIを一時停止」にしていたら、カメラは起動しない (再開したときに起動する)
+    const paused = isPausedSaved();
+    if (!paused) {
+        try {
+            await startCamera();
+        } catch (err) {
+            statusElement.innerText = "カメラの起動に失敗しました。";
+            return;
+        }
+        statusElement.innerText = "AI: 起動準備中... (カメラOK。AIを読み込んでいます)";
     }
-    statusElement.innerText = "AI: 起動準備中... (カメラOK。AIを読み込んでいます)";
 
     loadSavedDataset();
 
@@ -101,13 +127,15 @@ async function init() {
         return;
     }
 
-    // カメラの映像が出るまで待つ
-    if (videoElement.readyState < 2) {
-        await new Promise((resolve) => videoElement.addEventListener('loadeddata', resolve, { once: true }));
+    toggleAiBtn.disabled = false;
+
+    // 前に一時停止にしていたら、タブを移動して戻ってきても停止のままにする
+    if (paused) {
+        setAiActive(false);
+        return;
     }
 
     isAiActive = true;
-    toggleAiBtn.disabled = false;
     enableTrainingButtons(true);
 
     if (exampleCounts[0] > 0 && exampleCounts[1] > 0 && exampleCounts[2] > 0) {
@@ -118,24 +146,29 @@ async function init() {
     } else {
         statusElement.innerText = "AI: 稼働中！まずは手を学習させてください。";
     }
-
-    // ★一時停止の保持: 前に「AIを一時停止」にしていたら、タブを移動して戻ってきても停止のままにする
-    if (sessionStorage.getItem(PAUSE_KEY) === "true") {
-        setAiActive(false);
-    } else {
-        predictLoop();
-    }
+    predictLoop();
 }
-
-// 「AIを一時停止」の状態を覚えておく名前 (STEP6・STEP7 で共通)
-const PAUSE_KEY = "jankenAiPaused";
 
 window.toggleAI = function () {
     setAiActive(!isAiActive);
 }
 
-// AI を動かす (true) / 一時停止する (false)
-function setAiActive(active) {
+// AI を動かす (true) / 一時停止する (false)。一時停止中はカメラも止める
+async function setAiActive(active) {
+    if (active) {
+        // カメラを起動してから再開する (起動している間は、ボタンを押せないようにする)
+        toggleAiBtn.disabled = true;
+        statusElement.innerText = "AI: 再開しています... (カメラを起動中)";
+        try {
+            await startCamera();
+        } catch (err) {
+            toggleAiBtn.disabled = false;
+            statusElement.innerText = "カメラの起動に失敗しました。もう一度「AIを再開する」を押してください。";
+            return;
+        }
+        toggleAiBtn.disabled = false;
+    }
+
     isAiActive = active;
     sessionStorage.setItem(PAUSE_KEY, active ? "false" : "true");
     if (isAiActive) {
@@ -147,6 +180,8 @@ function setAiActive(active) {
         enableTrainingButtons(true);
         predictLoop();
     } else {
+        stopTraining();
+        stopCamera(); // ★一時停止中は、カメラの映像も止める
         toggleAiBtn.innerText = "▶️ AIを再開する";
         toggleAiBtn.style.backgroundColor = "#28a745";
         toggleAiBtn.style.color = "white";
@@ -464,8 +499,7 @@ async function runBlocks(first, result) {
 }
 
 window.stopAI = function() {
-    if (!isAiActive && (!videoElement || !videoElement.srcObject)) return;
-    
+    // (一時停止中はカメラが止まっているが、学習データの保存は必ず行う)
     // ==========================================================
     // ★追加: 別のページに移動する直前に、学習データを自動保存する
     // ==========================================================
@@ -473,11 +507,7 @@ window.stopAI = function() {
     // ==========================================================
 
     isAiActive = false;
-    if (videoElement && videoElement.srcObject) {
-        const tracks = videoElement.srcObject.getTracks();
-        tracks.forEach(track => track.stop());
-        videoElement.srcObject = null;
-    }
+    stopCamera();
 };
 
 window.addEventListener('pagehide', window.stopAI);
