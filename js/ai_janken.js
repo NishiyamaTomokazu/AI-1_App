@@ -365,10 +365,7 @@ window.startJanken = function () {
     isPlaying = true;
     // ★修正: 要素が存在するか確認（ページ2以降でのみ実行される想定ですが念のため）
     if (startBtn) startBtn.disabled = true;
-    
-    const dummy = new SpeechSynthesisUtterance('');
-    window.speechSynthesis.speak(dummy);
-    
+
     document.getElementById("player-hand").innerText = "✊";
     document.getElementById("cpu-hand").innerText = "✊";
     
@@ -393,7 +390,7 @@ async function judgeGame() {
             resultMessage.innerText = "あいこ！";
             resultMessage.style.color = "#333";
         }
-        speakResult("あいこです"); 
+        // (あいこのときは、何もしない。声は出さない)
     } else if (result === 1) {
         if (resultMessage) {
             resultMessage.innerText = "あなたの負け...";
@@ -489,6 +486,7 @@ async function runBlocks(first, result) {
             }
             case 'cmd_speak_win':
             case 'cmd_speak_lose':
+                // 「～としゃべる」ブロックがあるときだけ声を出す (今の STEP7 のプログラムには無い)
                 speakResult(b.getFieldValue('TEXT'));
                 break;
             case 'cmd_led':
