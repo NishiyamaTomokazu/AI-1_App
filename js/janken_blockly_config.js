@@ -95,20 +95,24 @@ const customBlocks = [
 // ブロックの登録
 Blockly.defineBlocksWithJsonArray(customBlocks);
 
-// 最初から配置しておきたいブロックの定義（JSON形式）
+// 最初から配置しておくブロック (STEP7 で表示するプログラム)
+//   プログラムスタート
+//   もし じゃんけんに勝ったなら
+//     YES: 青 色のLEDを 1 秒点灯する
+//     NO : 赤 色のLEDを 1 秒点灯する
 const defaultBlocksJson = {
     "blocks": {
         "blocks": [
             {
                 "type": "cmd_start",
-                "x": 40, "y": 40,
+                "x": 20, "y": 20,
                 "next": {
                     "block": {
                         "type": "cmd_if_else",
                         "inputs": {
                             "if_jeken": { "block": { "type": "if_block_win" } },
-                            "yes": { "block": { "type": "cmd_speak_win" } },
-                            "no": { "block": { "type": "cmd_speak_lose" } }
+                            "yes": { "block": { "type": "cmd_led", "fields": { "COLOR": "blue", "TIME": 1 } } },
+                            "no": { "block": { "type": "cmd_led", "fields": { "COLOR": "red", "TIME": 1 } } }
                         }
                     }
                 }
@@ -116,7 +120,6 @@ const defaultBlocksJson = {
         ]
     }
 };
-
 
 
 // ----------------------------------------------------
