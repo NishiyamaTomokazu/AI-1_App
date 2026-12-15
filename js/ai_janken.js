@@ -1,5 +1,5 @@
 // ai_janken.js (STEP6 じゃんけん学習・STEP7 AIとじゃんけん で共通)
-// じゃんけんの処理。学習データはブラウザ (localStorage の "jankenKNNData") に保存し、
+// じゃんけんの処理。学習データはブラウザ (localStorage の DATA_KEY) に保存し、
 // STEP6 で学習した手を STEP7 でも使う。
 
 const videoElement = document.getElementById('webcam');
@@ -7,6 +7,16 @@ const statusElement = document.getElementById('ai-status');
 const toggleAiBtn = document.getElementById('toggle-ai-btn');
 const startBtn = document.getElementById('start-btn');
 const resultMessage = document.getElementById('result-message');
+
+// ★軽量化: 小さい版の MobileNet (v1, 幅0.25) を使う。ダウンロードは約1.9MB (前の標準版は約16MB)
+// もっと見分ける力が欲しいときは alpha を 0.5 (約5MB) や 1.0 にする
+const MODEL_CONFIG = { version: 1, alpha: 0.25 };
+// 学習データの保存名。モデルが変わると前のデータは使えないので、モデルごとに名前を変える
+const DATA_KEY = `jankenKNNData_v${MODEL_CONFIG.version}_${MODEL_CONFIG.alpha}`;
+localStorage.removeItem("jankenKNNData"); // 前の標準版モデルで保存したデータ (使えないので消す)
+
+// 1つのボタン (手) で学習できる画像の最大枚数
+const MAX_EXAMPLES = 60;
 
 let classifier, mobilenetModel;
 const exampleCounts = [0, 0, 0];
@@ -40,17 +50,20 @@ if (navigator.hid) navigator.hid.addEventListener('disconnect', (event) => {
     }
 });
 
-async function init() {
-    classifier = knnClassifier.create();
-    mobilenetModel = await mobilenet.load();
+// AI モデル (MobileNet) を読み込んで、すぐに使える状態にする
+async function loadModel() {
+    mobilenetModel = await mobilenet.load(MODEL_CONFIG);
 
     // ★高速化: 最初の1回の判定は準備 (GPU のプログラム作成) に数秒かかるので、ここで済ませておく
     // (しないと、最初に学習ボタンを押したときに、なかなか数が増えない)
     const warmup = tf.tidy(() => mobilenetModel.infer(tf.zeros([224, 224, 3], 'int32'), true));
     await warmup.data();
     warmup.dispose();
+}
 
-    const datasetStr = localStorage.getItem("jankenKNNData");
+// 前回の学習データ (ブラウザに保存したもの) を読み込む
+function loadSavedDataset() {
+    const datasetStr = localStorage.getItem(DATA_KEY);
     // 「前回のデータを使うか」は、アプリを開いて最初のページでだけ聞く
     // (STEP6 で学習したデータを STEP7 で開いたときに、もう一度聞かれて消してしまわないように)
     const hasAsked = sessionStorage.getItem("hasAskedLoadData");
@@ -79,31 +92,56 @@ async function init() {
                 document.getElementById(btnIds[classId]).innerText = `${btnLabels[classId]} (${exampleCounts[classId]})`;
             });
         } else {
-            localStorage.removeItem("jankenKNNData");
+            localStorage.removeItem(DATA_KEY);
         }
     }
+}
+
+async function init() {
+    classifier = knnClassifier.create();
+
+    // ★時間短縮: 時間のかかる AI モデルの読み込みを先に始めて、その間にカメラの許可を聞く
+    // (前は、モデルの読み込みが全部終わってから、カメラの許可を聞いていた)
+    const modelReady = loadModel();
+    modelReady.catch(() => {}); // 失敗したときは、下の await でまとめて表示する
 
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 224, height: 224 }, audio: false });
         videoElement.srcObject = stream;
-        videoElement.addEventListener('playing', () => {
-            isAiActive = true;
-            toggleAiBtn.disabled = false;
-            enableTrainingButtons(true);
-            
-            if (exampleCounts[0] > 0 && exampleCounts[1] > 0 && exampleCounts[2] > 0) {
-                statusElement.innerText = "AI: 稼働中！(データ読込済み✨)";
-                // ★修正: 要素が存在するか（ページ2や3か）を確認してから操作する
-                if (resultMessage) resultMessage.innerText = "準備OK！スタートボタンを押してね";
-                if (startBtn) startBtn.disabled = false;
-            } else {
-                statusElement.innerText = "AI: 稼働中！まずは手を学習させてください。";
-            }
-            predictLoop();
-        });
     } catch (err) {
         statusElement.innerText = "カメラの起動に失敗しました。";
+        return;
     }
+    statusElement.innerText = "AI: 起動準備中... (カメラOK。AIを読み込んでいます)";
+
+    loadSavedDataset();
+
+    try {
+        await modelReady;
+    } catch (err) {
+        console.error("AIモデルの読み込みエラー:", err);
+        statusElement.innerText = "AIの読み込みに失敗しました。インターネットの接続を確認して、ページを開き直してください。";
+        return;
+    }
+
+    // カメラの映像が出るまで待つ
+    if (videoElement.readyState < 2) {
+        await new Promise((resolve) => videoElement.addEventListener('loadeddata', resolve, { once: true }));
+    }
+
+    isAiActive = true;
+    toggleAiBtn.disabled = false;
+    enableTrainingButtons(true);
+
+    if (exampleCounts[0] > 0 && exampleCounts[1] > 0 && exampleCounts[2] > 0) {
+        statusElement.innerText = "AI: 稼働中！(データ読込済み✨)";
+        // ★修正: 要素が存在するか（ページ2や3か）を確認してから操作する
+        if (resultMessage) resultMessage.innerText = "準備OK！スタートボタンを押してね";
+        if (startBtn) startBtn.disabled = false;
+    } else {
+        statusElement.innerText = "AI: 稼働中！まずは手を学習させてください。";
+    }
+    predictLoop();
 }
 
 window.toggleAI = function () {
@@ -163,13 +201,36 @@ window.addExample = async function(classId) {
 // setInterval だと、iPad で処理が間に合わないときに仕事がたまって、反応が遅れるため
 let isTraining = false;
 let trainingRun = 0; // 押すたびに番号を変えて、前の学習ループを確実に止める
+
+// 学習ボタンの上のメッセージ (「ボタンを長押しして…」)。上限に達したときは、ここにお知らせを出す
+const trainingMsgEl = document.getElementById('training-msg');
+const defaultTrainingMsg = trainingMsgEl ? trainingMsgEl.innerText : "";
+function showTrainingMsg(text, isWarning) {
+    if (!trainingMsgEl) return;
+    trainingMsgEl.innerText = text;
+    trainingMsgEl.style.color = isWarning ? "red" : "";
+    trainingMsgEl.style.fontWeight = isWarning ? "bold" : "";
+}
+function showLimitMessage(classId) {
+    const names = ["✊ グー", "✌️ チョキ", "✋ パー"];
+    showTrainingMsg(`${names[classId]}は${MAX_EXAMPLES}枚になったので、画像の学習を停止しました`, true);
+}
+
 window.startTraining = function(classId) {
     stopTraining(); // 前の学習が残っていたら止める
     if (!isAiActive) return;
+    if (exampleCounts[classId] >= MAX_EXAMPLES) { showLimitMessage(classId); return; }
+    showTrainingMsg(defaultTrainingMsg, false);
     isTraining = true;
     const run = trainingRun;
     (async () => {
         while (isTraining && isAiActive && run === trainingRun) {
+            // ★上限: 1つの手で MAX_EXAMPLES 枚になったら、学習を止めてお知らせする
+            if (exampleCounts[classId] >= MAX_EXAMPLES) {
+                stopTraining();
+                showLimitMessage(classId);
+                break;
+            }
             const t = performance.now();
             await addExample(classId);
             await tf.nextFrame(); // ボタンの数字を画面に出す
@@ -263,7 +324,7 @@ function saveDataset() {
             const tensor = dataset[key];
             datasetObj[key] = { data: Array.from(tensor.dataSync()), shape: tensor.shape };
         });
-        localStorage.setItem("jankenKNNData", JSON.stringify(datasetObj));
+        localStorage.setItem(DATA_KEY, JSON.stringify(datasetObj));
         return true;
     } catch (err) {
         console.warn("学習データを保存できませんでした (データが多すぎる可能性があります):", err);
@@ -325,12 +386,14 @@ function judgeGame() {
 }
 
 window.resetModel = function() {
+    stopTraining();
     classifier.clearAllClasses();
+    showTrainingMsg(defaultTrainingMsg, false);
     
     // ==========================================
     // ★追加: ブラウザに保存されている学習データも完全に削除する
     // ==========================================
-    localStorage.removeItem("jankenKNNData");
+    localStorage.removeItem(DATA_KEY);
     // (「前回のデータを使うか」の確認済みフラグは消さない。リセット後に学習したデータを STEP7 で聞かれないように)
     console.log("保存されている学習データも削除しました");
     // ==========================================
