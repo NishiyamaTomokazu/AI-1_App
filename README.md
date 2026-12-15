@@ -8,24 +8,27 @@ GitHub Pages で公開する。
 ```
 index.html            タブ + iframe の親画面。通信モジュール(comm)を持つ
 css/style.css
+css/janken.css        STEP6・STEP7 用 (元のじゃんけんアプリのスタイル)
 vendor/blockly.min.js Blockly (CDNだと読み込めないことがあるため同梱)
 js/
   comm/
     comm.js           通信の共通窓口。端末に合わせて FSK / HID を自動で選ぶ
     fsk.js            iPad 用の音声通信 (送信・受信・復調ワークレットを1ファイルに)
     hid.js            Windows / ChromeOS 用の WebHID 通信 (雛形)
+  janken_blockly_config.js  STEP7 のブロック定義 (STEP2〜5 の blockly_config.js とは別)
+  ai_janken.js        AI じゃんけんの処理 (STEP6・STEP7 で共通。TensorFlow.js は CDN から読み込む)
   stepN.js            各 STEP のスクリプト (pages/stepN.html と1対1)
 pages/
+  step0.html  導入
   step1.html  光を作ろう
   step2.html  順次処理   (雛形)
   step3.html  反復処理
   step4.html  分岐処理
   step5.html  総合       (プログラムの保存・読み込みあり)
-  step6.html  じゃんけん学習 (ダミー)
-  step7.html  AIとじゃんけん (ダミー)
+  step6.html  じゃんけん学習 (カメラで手を学習。css/janken.css・js/ai_janken.js を使う)
+  step7.html  AIとじゃんけん (STEP6 で学習した手で対戦。css/janken.css・js/ai_janken.js・js/janken_blockly_config.js を使う)
   step8.html  物体判定       (ダミー)
-  step9.html  物体判定2      (ダミー)
-  step10.html メロディ       (ダミー)
+  step9.html  メロディ       (ダミー)
 ```
 
 ## タブ

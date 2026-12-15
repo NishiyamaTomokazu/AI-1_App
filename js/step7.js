@@ -1,35 +1,22 @@
-// step7.js (STEP7 AIとじゃんけん): ダミー。中身は後で作る。
-// 通信は comm.js (iPad: 音声 / Windows・ChromeOS: HID)。
-const comm = window.parent.comm;
+// step7.js (STEP7 AIとじゃんけん): STEP6 で学習した手を使って、AI とじゃんけんで対戦する。
+// AI の処理は ai_janken.js (STEP6 と共通)。学習データは STEP6 で保存したものが自動で読み込まれる。
+// 右下のブロックプログラムは janken_blockly_config.js (後で変更する予定)。
 
-const deviceStatusText = document.getElementById('device-status');
+window.onload = function () {
+    init(); // カメラと AI の初期化
 
-function showConnected() {
-    deviceStatusText.textContent = `接続中 (${comm.productName})`;
-    deviceStatusText.style.color = '#0ff';
-}
-
-window.addEventListener('DOMContentLoaded', () => {
-    // 既に接続済みなら (他のタブで接続した場合など)、状態表示を更新する
-    if (comm && comm.connected) showConnected();
-});
-
-// USBが抜かれたときなど
-window.addEventListener('comm-status', (e) => {
-    if (!e.detail.connected) {
-        deviceStatusText.textContent = "未接続";
-        deviceStatusText.style.color = "red";
-    }
-});
-
-// 受信データ (1バイトずつ)
-window.addEventListener('comm-byte', (e) => {
-    // TODO: STEP7 の受信処理
-    console.log('受信:', e.detail.value);
-});
+    // 閲覧モードで Blockly を配置 (ai_janken.js の workspace に入れて、勝ち負けのときに読む)
+    workspace = Blockly.inject('blocklyDiv', {
+        readOnly: true, // 編集不可
+        move: { scrollbars: true, drag: true, wheel: true },
+        sounds: false
+    });
+    Blockly.serialization.workspaces.load(defaultBlocksJson, workspace);
+};
 
 // 親画面(index.html)の STEP8 タブを開く
-window.goToNext = function() {
+// (タブを移るとき、ai_janken.js の pagehide で学習データが保存され、カメラが止まる)
+window.goToNext = function () {
     if (window.parent && window.parent.showPageById) {
         window.parent.showPageById('tab-step8');
     }
