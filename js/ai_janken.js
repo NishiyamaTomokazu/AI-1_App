@@ -8,7 +8,7 @@ const toggleAiBtn = document.getElementById('toggle-ai-btn');
 const startBtn = document.getElementById('start-btn');
 const resultMessage = document.getElementById('result-message');
 
-let classifier, mobilenetModel, trainingTimer;
+let classifier, mobilenetModel;
 const exampleCounts = [0, 0, 0];
 const handSymbols = ["✊", "✌️", "✋"];
 
@@ -43,6 +43,12 @@ if (navigator.hid) navigator.hid.addEventListener('disconnect', (event) => {
 async function init() {
     classifier = knnClassifier.create();
     mobilenetModel = await mobilenet.load();
+
+    // ★高速化: 最初の1回の判定は準備 (GPU のプログラム作成) に数秒かかるので、ここで済ませておく
+    // (しないと、最初に学習ボタンを押したときに、なかなか数が増えない)
+    const warmup = tf.tidy(() => mobilenetModel.infer(tf.zeros([224, 224, 3], 'int32'), true));
+    await warmup.data();
+    warmup.dispose();
 
     const datasetStr = localStorage.getItem("jankenKNNData");
     // 「前回のデータを使うか」は、アプリを開いて最初のページでだけ聞く
@@ -132,11 +138,12 @@ function enableTrainingButtons(enable) {
     }
 }
 
-window.addExample = function(classId) {
-    const img = tf.browser.fromPixels(videoElement);
-    const features = mobilenetModel.infer(img, true);
+window.addExample = async function(classId) {
+    // ★高速化: 使い終わったデータを必ず消す (消さないと、iPad のメモリがいっぱいになって、だんだん遅くなる)
+    const features = tf.tidy(() => mobilenetModel.infer(tf.browser.fromPixels(videoElement), true));
+    await features.data(); // 計算が終わるのを待つ (処理がたまって、反応が遅れないように)
     classifier.addExample(features, classId);
-    img.dispose();
+    features.dispose();
 
     exampleCounts[classId]++;
     const btnLabels = ["✊ グー追加", "✌️ チョキ追加", "✋ パー追加"];
@@ -152,11 +159,26 @@ window.addExample = function(classId) {
     }
 }
 
+// ★高速化: 学習中は、1枚の処理が終わってから次の1枚を撮る (約0.1秒ごと)
+// setInterval だと、iPad で処理が間に合わないときに仕事がたまって、反応が遅れるため
+let isTraining = false;
+let trainingRun = 0; // 押すたびに番号を変えて、前の学習ループを確実に止める
 window.startTraining = function(classId) {
-    clearInterval(trainingTimer); // 前のタイマーが残っていたら止める
-    if (isAiActive) { addExample(classId); trainingTimer = setInterval(() => addExample(classId), 100); }
+    stopTraining(); // 前の学習が残っていたら止める
+    if (!isAiActive) return;
+    isTraining = true;
+    const run = trainingRun;
+    (async () => {
+        while (isTraining && isAiActive && run === trainingRun) {
+            const t = performance.now();
+            await addExample(classId);
+            await tf.nextFrame(); // ボタンの数字を画面に出す
+            const rest = 100 - (performance.now() - t);
+            if (rest > 0) await new Promise((r) => setTimeout(r, rest));
+        }
+    })();
 }
-window.stopTraining = function() { clearInterval(trainingTimer); }
+window.stopTraining = function() { isTraining = false; trainingRun++; }
 
 // ==========================================
 // 学習ボタンの長押し (Pointer Events: iPad の指・Windows/ChromeOS のマウスやタッチ画面を同じように扱う)
@@ -182,10 +204,11 @@ document.querySelectorAll('.train-btn').forEach((btn) => {
 async function predictLoop() {
     if (!isAiActive) return;
 
-    if (classifier.getNumClasses() > 0) {
-        const img = tf.browser.fromPixels(videoElement);
-        const features = mobilenetModel.infer(img, 'conv_preds');
+    // ★高速化: 学習ボタンを押している間は判定を休んで、学習に計算の力を回す
+    if (classifier.getNumClasses() > 0 && !isTraining) {
+        const features = tf.tidy(() => mobilenetModel.infer(tf.browser.fromPixels(videoElement), true));
         const result = await classifier.predictClass(features);
+        features.dispose(); // ★高速化: 使い終わったデータを消す
 
         if (!isPlaying) currentPrediction = parseInt(result.label);
 
@@ -222,8 +245,6 @@ async function predictLoop() {
             testAiHandEl.innerText = handSymbols[result.label];
             testAiHandEl.style.fontSize = ""; // ★追加: リセット時に小さくした文字サイズを元(64px)に戻す
         }
-
-        img.dispose();
     }
     if (isAiActive) {
         await tf.nextFrame();
