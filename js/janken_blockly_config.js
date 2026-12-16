@@ -14,7 +14,7 @@ const customBlocks = [
     {
         "type": "cmd_if_else",
         "message0": "もし ～なら %1",
-        "args0": [{"type": "input_value", "name": "if_jeken"}],
+        "args0": [{"type": "input_value", "name": "if_jeken", "check": "Boolean"}],
         "message1": "YES %1",
         "args1": [{"type": "input_statement", "name": "yes"}],
         "message2": "NO %1",
@@ -27,13 +27,13 @@ const customBlocks = [
     {
         "type": "if_block_win",
         "message0": "じゃんけんに勝ったなら",
-        "output": null,
+        "output": "Boolean", // 条件ブロック: STEP4 と同じ六角形になる
         "colour": "#59c059"
     },
     {
         "type": "if_block_lose",
         "message0": "じゃんけんに負けたなら",
-        "output": null,
+        "output": "Boolean", // 条件ブロック: STEP4 と同じ六角形になる
         "colour": "#59c059"
     },
     {
