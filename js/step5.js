@@ -388,6 +388,10 @@ document.getElementById('transfer-btn').addEventListener('click', async () => {
 
     const payload = buildProgramBytes(startBlock.getNextBlock());
     if (payload.length === 0) return alert("転送するブロックが繋がっていません！");
+    // 実行コマンドが多すぎるときは転送しない (上限は blockly_config.js の MAX_COMMANDS)
+    if (countCommands(startBlock.getNextBlock()) >= MAX_COMMANDS) {
+        return alert("ブロックが多すぎます。数を減らしてください。");
+    }
 
     isTransferring = true;
     try {
@@ -483,9 +487,3 @@ document.getElementById('run-btn').addEventListener('click', async () => {
     }
 });
 
-// 親画面(index.html)の STEP6 タブを開く
-window.goToNext = function() {
-    if (window.parent && window.parent.showPageById) {
-        window.parent.showPageById('tab-step6');
-    }
-};

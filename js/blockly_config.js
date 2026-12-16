@@ -577,3 +577,23 @@ const sample2BlocksJsonStep5 = {
         ]
     }
 };
+
+// ==========================================
+// 実行コマンドの数の上限 (STEP2〜5 のプログラム転送で使う)
+// ==========================================
+const MAX_COMMANDS = 120;
+
+// 「プログラムスタート」の下につながったブロックの、実行コマンドの数を数える
+//  - ブロック1つ = コマンド1つ
+//  - 「繰り返し」は、終わりのコマンド [191] があるので +1
+//  - 「もし〜なら」の条件ブロック (SW=ON など) は、「もし」のコマンドに含まれるので数えない
+function countCommands(first) {
+    let count = 0;
+    for (let b = first; b; b = b.getNextBlock()) {
+        count += 1;
+        if (b.type === 'cmd_loop') count += 1;
+        count += countCommands(b.getInputTargetBlock('DO'));
+        count += countCommands(b.getInputTargetBlock('ELSE'));
+    }
+    return count;
+}
