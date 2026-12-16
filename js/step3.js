@@ -80,6 +80,8 @@ async function waitForCode(targetCode, targetValue) {
 window.addEventListener('load', () => {
     window.workspace = Blockly.inject('blocklyDiv', {
         toolbox: document.getElementById('toolbox'),
+        renderer: 'zelos',
+        zoom: { startScale: 0.8 },
         move: { scrollbars: true, drag: true, wheel: true },
         sounds: false   // ブロックを置いたとき・消したときの効果音を鳴らさない
     });
@@ -174,6 +176,10 @@ document.getElementById('transfer-btn').addEventListener('click', async () => {
 
     const payload = buildProgramBytes(startBlock.getNextBlock());
     if (payload.length === 0) return alert("転送するブロックが繋がっていません！");
+    // 実行コマンドが多すぎるときは転送しない (上限は blockly_config.js の MAX_COMMANDS)
+    if (countCommands(startBlock.getNextBlock()) >= MAX_COMMANDS) {
+        return alert("ブロックが多すぎます。数を減らしてください。");
+    }
 
     isTransferring = true;
     try {

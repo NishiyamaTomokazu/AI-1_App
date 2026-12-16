@@ -134,6 +134,8 @@ async function waitForCode(targetCode, targetValue) {
 window.addEventListener('load', () => {
     window.workspace = Blockly.inject('blocklyDiv', {
         toolbox: document.getElementById('toolbox'),
+        renderer: 'zelos',
+        zoom: { startScale: 0.8 },
         move: { scrollbars: true, drag: true, wheel: true },
         sounds: false,   // ブロックを置いたとき・消したときの効果音を鳴らさない
         // 「プログラムスタート」は1つだけ。置いてある間は、制御タブの「プログラムスタート」が灰色になる
@@ -167,8 +169,8 @@ function unlockStartBlocks() {
 const SAMPLES = {
     'sample1-btn': {
         json: sample1BlocksJsonStep5,
-        first: '白がだんだん明るくなり、そのあとだんだん暗くなります',
-        again: '色を変えて、フェードイン・フェードアウトを試してみよう',
+        first: '初期プログラムです',
+        again: 'ブロックを組み合わせて、初期プログラムを自分なりに変えてみよう',
     },
     'sample2-btn': {
         json: sample2BlocksJsonStep5,
@@ -386,6 +388,10 @@ document.getElementById('transfer-btn').addEventListener('click', async () => {
 
     const payload = buildProgramBytes(startBlock.getNextBlock());
     if (payload.length === 0) return alert("転送するブロックが繋がっていません！");
+    // 実行コマンドが多すぎるときは転送しない (上限は blockly_config.js の MAX_COMMANDS)
+    if (countCommands(startBlock.getNextBlock()) >= MAX_COMMANDS) {
+        return alert("ブロックが多すぎます。数を減らしてください。");
+    }
 
     isTransferring = true;
     try {
@@ -480,10 +486,3 @@ document.getElementById('run-btn').addEventListener('click', async () => {
         if (window.workspace) window.workspace.highlightBlock(null);
     }
 });
-
-// 親画面(index.html)の STEP6 タブを開く
-window.goToNext = function() {
-    if (window.parent && window.parent.showPageById) {
-        window.parent.showPageById('tab-step6');
-    }
-};
